@@ -1,30 +1,17 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="../css/style.css">
   <title>Mi Blog</title>
 
   <!-- Tabletop.js para Google Sheets -->
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
-
-  <style>
-    body { font-family: sans-serif; padding: 2em; }
-    article { border: 1px solid #ccc; padding: 1em; margin-bottom: 1em; }
-    h2 { border-bottom: 2px solid #333; padding-bottom: 0.5em; }
-    span.etiqueta {
-      background: #eee;
-      margin-right: 5px;
-      padding: 2px 6px;
-      border-radius: 4px;
-      display: inline-block;
-      font-size: 0.9em;
-    }
-    </style>
-
 </head>
-<body>
 
+<body>
   <nav>
     <a href="index.html" class="menu-item" data-i18n="nav_inicio">Inicio</a>
     <a href="#posts" class="menu-item" data-i18n="nav_blog">Blog</a>
@@ -64,10 +51,11 @@
   <section id="sugerencias">
     <h2 data-i18n="titulo_sugerencias">¿Tienes una idea?</h2>
     <form id="form-sugerencia">
-      <textarea id="input-sugerencia" placeholder="Escribe tu sugerencia..." data-i18n-placeholder="placeholder_sugerencia"></textarea>
+      <textarea id="input-sugerencia" placeholder="Escribe tu sugerencia..."
+        data-i18n-placeholder="placeholder_sugerencia"></textarea>
       <button type="submit" data-i18n="boton_enviar">Enviar</button>
     </form>
-<div id="mensaje-sugerencia"></div>
+    <div id="mensaje-sugerencia"></div>
 
   </section>
   <section id="info-extra">
@@ -86,4 +74,5 @@
   <script src="../js/script.js"></script>
 
 </body>
+
 </html>

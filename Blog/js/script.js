@@ -36,7 +36,7 @@ async function traducirUI(idioma) {
 
   document.title = data['titulo_pagina'];
 
-  return data; 
+  return data;
 }
 
 async function cambiarIdioma(nuevoIdioma) {
@@ -46,7 +46,7 @@ async function cambiarIdioma(nuevoIdioma) {
 
   if (window.location.pathname.includes('index.html') || window.location.pathname.endsWith('/')) {
     mostrarPosts();
-    mostrarVisitas(traduccion); 
+    mostrarVisitas(traduccion);
   } else if (window.location.pathname.includes('post.html')) {
     mostrarPostDetalle();
   }
@@ -93,7 +93,7 @@ function mostrarPosts() {
     contenedor.innerHTML += `
       <article>
         <h3><a href="post.html?id=${post.id}">${titulo}</a></h3>
-        ${imagen ? `<img src="${imagen}" style="max-width:300px;">` : ''}
+        ${imagen ? `<img src="${imagen}" style="max-width:300px;" alt=${titulo}>` : ''}
         <p>${resumen}</p>
         <small>${fecha}</small>
       </article>
@@ -120,7 +120,7 @@ function mostrarPostDetalle() {
 
   contenedor.innerHTML = `
     <h1>${titulo}</h1>
-    ${imagen ? `<img src="${imagen}" style="max-width:600px;">` : ''}
+    ${imagen ? `<img src="${imagen}" style="max-width:600px;" alt=${titulo}>` : ''}
     <p><em>${fecha}</em></p>
     <div>${contenido}</div>
   `;
@@ -129,9 +129,10 @@ function mostrarPostDetalle() {
 // Inicializador
 // Funciona
 document.addEventListener('DOMContentLoaded', async () => {
-  const traduccion = await traducirUI(lang);
-  await mostrarVisitas(traduccion);
+  // Iniciar traducción y carga de posts en paralelo
+  const traduccionPromise = traducirUI(lang);
 
+  // Cargar posts inmediatamente sin esperar a nada más
   if (window.location.pathname.includes('index.html') || window.location.pathname.endsWith('/')) {
     cargarCSV(() => {
       mostrarPosts();
@@ -144,11 +145,18 @@ document.addEventListener('DOMContentLoaded', async () => {
       mostrarPostDetalle();
     });
   }
+
+  // Esperar traducción para actualizar textos estáticos
+  const traduccion = await traduccionPromise;
+
+  // Cargar visitas en segundo plano (no bloqueante)
+  mostrarVisitas(traduccion);
+  contarVisitaUnica();
 });
 
 // Logica para Sugerencias
-// No funciona tuve que comentarlo me daba errores jeje
-/*
+// Usando FormData para evitar problemas de CORS
+
 const FORM_ENDPOINT = 'https://script.google.com/macros/s/AKfycbxDPtcDIEwKD3EoJCYCbcmnL5zKsn_7AxX7yVprJ-d3LiAw3Dqpl7-gWr1jAQmt-e-I/exec';
 
 document.querySelector('#sugerencias form').addEventListener('submit', async (e) => {
@@ -159,32 +167,41 @@ document.querySelector('#sugerencias form').addEventListener('submit', async (e)
 
   if (!sugerencia) return alert('Por favor escribe algo.');
 
+  const mensajeDiv = document.getElementById('mensaje-sugerencia');
+  mensajeDiv.textContent = 'Enviando...';
+
   try {
-    const res = await fetch(FORM_ENDPOINT, {
+    // Usar FormData en lugar de JSON para evitar preflight CORS
+    const formData = new FormData();
+    formData.append('sugerencia', sugerencia);
+
+    await fetch(FORM_ENDPOINT, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sugerencia })
+      mode: 'no-cors', // Esto evita el error de CORS pero no podremos leer la respuesta
+      body: formData
     });
 
-    const result = await res.json();
-    if (result.status === 'ok') {
-      alert('¡Gracias por tu sugerencia!');
-      textarea.value = '';
-    } else {
-      throw new Error(result.message);
-    }
+    // Con no-cors no podemos leer la respuesta, pero asumimos que funcionó
+    mensajeDiv.textContent = '¡Gracias por tu sugerencia!';
+    mensajeDiv.style.color = 'green';
+    textarea.value = '';
+
+    setTimeout(() => {
+      mensajeDiv.textContent = '';
+    }, 3000);
+
   } catch (err) {
     console.error('Error al enviar sugerencia:', err);
-    alert('Hubo un error al enviar tu sugerencia.');
+    mensajeDiv.textContent = 'Hubo un error al enviar tu sugerencia.';
+    mensajeDiv.style.color = 'red';
   }
 });
-*/
 
 // Este link lo ocupaba para algo pero no me acuerdo jaja
 // https://script.google.com/macros/s/AKfycbyK1Ud75qImKoGo1QZp8EF63n3kVk-4ta-YMLGiEoNxm4q3Sf0rYugK3DSQQIYkhR6Svw/exec
 
 // Logica Visitas contador
-// Funcionaba no se por que ya no
+// Usando no-cors para evitar problemas de CORS
 
 const VISIT_API = 'https://script.google.com/macros/s/AKfycbyK1Ud75qImKoGo1QZp8EF63n3kVk-4ta-YMLGiEoNxm4q3Sf0rYugK3DSQQIYkhR6Svw/exec';
 
@@ -193,7 +210,10 @@ let contadorVisitas = null;
 async function contarVisitaUnica() {
   if (!localStorage.getItem('yaContado')) {
     try {
-      await fetch(VISIT_API, { method: 'POST' });
+      await fetch(VISIT_API, {
+        method: 'POST',
+        mode: 'no-cors' // Evita el error de CORS
+      });
       localStorage.setItem('yaContado', 'true');
     } catch (err) {
       console.error('Error al contar visita:', err);
@@ -203,11 +223,17 @@ async function contarVisitaUnica() {
 
 async function mostrarVisitas(traduccion) {
   try {
-    const res = await fetch(VISIT_API);
+    // Intentar GET - si falla por CORS, mostraremos un mensaje por defecto
+    const res = await fetch(VISIT_API, { mode: 'cors' });
     contadorVisitas = await res.text();
     actualizarTextoVisitas(traduccion);
   } catch (err) {
     console.error('Error al obtener visitas:', err);
+    // Si falla, mostrar mensaje sin contador
+    const elemento = document.getElementById('contador-visitas');
+    if (elemento && traduccion) {
+      elemento.innerText = traduccion['info_extra_con_visitas'].replace('{count}', '...');
+    }
   }
 }
 
